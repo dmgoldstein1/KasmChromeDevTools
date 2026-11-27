@@ -1,0 +1,11 @@
+# Optional override for Chrome's OS sandbox. Chrome's unprivileged namespace
+# sandbox needs clone(CLONE_NEWUSER), which Docker's default seccomp profile
+# blocks in many environments. Use this override only with CHROME_SANDBOX=1.
+#
+# Tradeoff: seccomp=unconfined weakens the container's syscall confinement for
+# the chrome service. Keep all published ports loopback-only and avoid
+# sensitive accounts in the profile.
+services:
+  chrome:
+    security_opt:
+      - seccomp=unconfined

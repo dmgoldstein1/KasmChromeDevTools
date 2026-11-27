@@ -1,0 +1,39 @@
+services:
+  chrome:
+    build:
+      context: .
+      args:
+        CHROME_VERSION: ${CHROME_VERSION:-158.0.8127.88}
+        KASMVNC_VERSION: ${KASMVNC_VERSION:-1.5.2}
+    image: kasm-chrome-for-testing:local
+    shm_size: 1gb
+    ports:
+      # Single public port: the Go proxy fronts the Kasm UI *and* /fit, so one
+      # Tailscale Serve forwarder covers both (no second control port).
+      - "127.0.0.1:${HOST_VNC_PORT:-6080}:6900"
+      - "127.0.0.1:${HOST_CDP_PORT:-9222}:9223"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      INSTANCE_NAME: ${INSTANCE_NAME:-default}
+      SCREEN_WIDTH: ${SCREEN_WIDTH:-2560}
+      SCREEN_HEIGHT: ${SCREEN_HEIGHT:-1440}
+      CHROME_SANDBOX: ${CHROME_SANDBOX:-0}
+      EXTRA_CHROME_ARGS: ${EXTRA_CHROME_ARGS:-}
+      KASM_PORT: 6901
+      # Temporary headroom used only by the /fit resize operation.
+      KASM_RESIZE_HEADROOM: ${KASM_RESIZE_HEADROOM:-800}
+    volumes:
+      - chrome-profile:/home/browser/profile
+      - chrome-downloads:/home/browser/Downloads
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:9223/json/version | grep -q webSocketDebuggerUrl"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 15s
+
+volumes:
+  chrome-profile:
+  chrome-downloads:

@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "chrome-devtools": {
+      "command": "node",
+      "args": [
+        "scripts/browser-mcp.js",
+        "--browser-url=http://127.0.0.1:9222"
+      ]
+    }
+  }
+}

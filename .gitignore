@@ -1,0 +1,9 @@
+.env
+.env.*
+!.env.example
+
+# Generated per-agent instance files.
+instances/
+
+*.log
+.DS_Store
