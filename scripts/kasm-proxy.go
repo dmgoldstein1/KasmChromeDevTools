@@ -39,7 +39,7 @@ func main() {
 	control := httputil.NewSingleHostReverseProxy(controlURL)
 
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if strings.HasPrefix(r.URL.Path, "/fit") || r.URL.Path == "/health" {
+		if strings.HasPrefix(r.URL.Path, "/fit") || r.URL.Path == "/health" || r.URL.Path == "/identity" {
 			control.ServeHTTP(w, r)
 			return
 		}

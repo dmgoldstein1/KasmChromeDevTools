@@ -18,6 +18,24 @@ read_env_value() {
   sed -n "s/^$1=//p" "$ENV_FILE" | tail -n 1
 }
 
+ensure_instance_id() {
+  if grep -q '^BROWSER_INSTANCE_ID=.\+' "$ENV_FILE"; then
+    return 0
+  fi
+  local id tmp
+  id="$(bash "$ROOT/scripts/new-instance-id.sh")"
+  tmp="$(mktemp "${ENV_FILE}.XXXXXX")"
+  awk -v v="$id" '
+    BEGIN { done = 0 }
+    /^BROWSER_INSTANCE_ID=/ { print "BROWSER_INSTANCE_ID=" v; done = 1; next }
+    { print }
+    END { if (!done) print "BROWSER_INSTANCE_ID=" v }
+  ' "$ENV_FILE" > "$tmp"
+  mv "$tmp" "$ENV_FILE"
+}
+
+ensure_instance_id
+
 command="${1:-}"
 
 case "$command" in

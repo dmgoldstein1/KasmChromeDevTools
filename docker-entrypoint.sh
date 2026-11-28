@@ -7,12 +7,64 @@ set -eu
 : "${CHROME_PROFILE:=/home/browser/profile}"
 : "${CHROME_SANDBOX:=0}"
 : "${KASM_PORT:=6901}"
+: "${INSTANCE_NAME:=default}"
+: "${BROWSER_INSTANCE_ID:=}"
 
 display_number="${DISPLAY#:}"
 mkdir -p /tmp/.X11-unix
 rm -f "/tmp/.X${display_number}-lock" "/tmp/.X11-unix/X${display_number}"
 rm -f "$CHROME_PROFILE/SingletonLock" "$CHROME_PROFILE/SingletonSocket" "$CHROME_PROFILE/SingletonCookie"
 rm -f "$HOME/.vnc/${DISPLAY}.pid" "$HOME/.vnc/${DISPLAY}.log" 2>/dev/null || true
+
+# Stable logical identity (survives container rebuilds in the profile volume)
+# plus a per-start generation and the Docker container ID. The viewer exposes
+# this at /identity so long-running agents can tell a rebuild from a different
+# instance.
+identity_profile="$CHROME_PROFILE/.browser-identity.json"
+profile_id=""
+profile_generation=""
+if [ -f "$identity_profile" ]; then
+  profile_id="$(sed -n 's/.*"instance_id"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$identity_profile" | head -1)"
+  profile_generation="$(sed -n 's/.*"generation"[[:space:]]*:[[:space:]]*\([0-9][0-9]*\).*/\1/p' "$identity_profile" | head -1)"
+fi
+if [ -z "$BROWSER_INSTANCE_ID" ]; then
+  if [ -n "$profile_id" ]; then
+    BROWSER_INSTANCE_ID="$profile_id"
+  elif command -v openssl >/dev/null 2>&1; then
+    BROWSER_INSTANCE_ID="$(openssl rand -hex 16)"
+  else
+    BROWSER_INSTANCE_ID="$(date +%s)-$$"
+  fi
+fi
+export BROWSER_INSTANCE_ID
+generation=1
+case "$profile_generation" in
+  ''|*[!0-9]*) ;;
+  *) generation=$((profile_generation + 1)) ;;
+esac
+if [ -n "$profile_id" ] && [ "$profile_id" != "$BROWSER_INSTANCE_ID" ]; then
+  echo "warning: profile identity belongs to instance $profile_id; using $BROWSER_INSTANCE_ID" >&2
+  generation=1
+fi
+
+container_id="$(cat /etc/hostname 2>/dev/null || printf 'unknown')"
+started_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+chrome_version="$(chrome --version 2>/dev/null || printf 'unknown')"
+safe_name="$(printf '%s' "$INSTANCE_NAME" | tr -d '"\\')"
+safe_chrome="$(printf '%s' "$chrome_version" | tr -d '"\\')"
+identity_json="$(printf '%s\n' \
+  '{' \
+  "  \"instance_name\": \"$safe_name\"," \
+  "  \"instance_id\": \"$BROWSER_INSTANCE_ID\"," \
+  "  \"container_id\": \"$container_id\"," \
+  "  \"generation\": $generation," \
+  "  \"started_at\": \"$started_at\"," \
+  "  \"chrome_version\": \"$safe_chrome\"" \
+  '}')"
+printf '%s\n' "$identity_json" > "$identity_profile"
+printf '%s\n' "$identity_json" > "$HOME/.browser-identity.json"
+echo "Browser instance $BROWSER_INSTANCE_ID ($INSTANCE_NAME) generation $generation, container $container_id" >&2
+
 
 # KasmVNC is the X server + web client. No Xvfb/x11vnc/websockify needed.
 # -disableBasicAuth gives direct browser access with no login prompt.

@@ -49,12 +49,26 @@ If the task is generic web research with no need for this repo's browser, do not
 
    ```text
    Instance:  review
+   Instance ID: 5f0f0c2e-...
    CDP:       http://127.0.0.1:9223
    Kasm:      http://127.0.0.1:6081/
    MCP config: ./instances/review/mcp-config.json
    ```
 
    The default Kasm URL is `http://127.0.0.1:6080/`.
+
+   Check the instance identity before long work or after a failed CDP call:
+
+   ```sh
+   ./scripts/instance-identity.sh review
+   ./scripts/instance-identity.sh review --ensure
+   ```
+
+   `instance_id` is the stable logical ID. A changed `container_id` or
+   `generation` with the same `instance_id` means the browser was rebuilt:
+   resume with the persisted profile. A changed `instance_id` means a different
+   logical instance. Do not search for old container IDs; `--ensure` starts a
+   missing/stopped container.
 
 3. Drive the browser through the MCP proxy.
 

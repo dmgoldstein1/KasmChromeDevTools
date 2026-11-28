@@ -168,6 +168,7 @@ Example output:
 
 ```text
 Instance:  agent-a
+Instance ID: 5f0f0c2e-...
 CDP:       http://127.0.0.1:9223
 Kasm:      http://127.0.0.1:6081/
 MCP config: ./instances/agent-a/mcp-config.json
@@ -201,6 +202,62 @@ for the socat bridge, `6900` for the Kasm proxy/GUI, `6901` for KasmVNC, and
 `6902` for the internal resize endpoint); only the host-side ports differ.
 
 Generated instance files are ignored by Git via `.gitignore`.
+
+## Instance identity and rebuild detection
+
+Every logical instance has a stable `BROWSER_INSTANCE_ID` UUID. The helper
+scripts generate it once and keep it in `.env` (or
+`instances/<name>/.env`), so a container rebuild keeps the same logical
+identity. The container exposes an immutable per-start record on the viewer
+port:
+
+```sh
+curl -s http://127.0.0.1:6080/identity
+```
+
+```json
+{
+  "instance_name": "default",
+  "instance_id": "5f0f...",
+  "container_id": "3cbe...",
+  "generation": 2,
+  "started_at": "2026-11-27T17:00:00Z",
+  "chrome_version": "Google Chrome for Testing 158.0.8127.87",
+  "status": "running"
+}
+```
+
+- `instance_id` is stable across container rebuilds and matches the
+  `devtools.browser.instance_id` Docker label.
+- `container_id` changes when Docker creates a new container.
+- `generation` increments on each container start and is stored in the Chrome
+  profile volume.
+- A missing container, stopped container, or changed `container_id`/`generation`
+  means the agent should treat the browser as rebuilt. Re-run any setup that
+  depended on the old page/container state, but keep the same profile if the
+  volume survived.
+
+Use the identity helper before long work or when a CDP call starts failing:
+
+```sh
+./scripts/instance-identity.sh default
+./scripts/instance-identity.sh review
+./scripts/instance-identity.sh review --ensure
+./scripts/instance-identity.sh review --recreate
+```
+
+`--ensure` starts a missing/stopped container with the same env and ports.
+`--recreate` forces a new container from the same env (profile and downloads
+are preserved). `browser-instance.sh ensure <name>` is an alias. If the
+`instance_id` changes, it is a different logical instance; do not resume old
+state.
+
+The Docker labels make the container discoverable by logical identity:
+
+```sh
+docker ps --filter label=devtools.browser.instance=default
+docker ps --filter label=devtools.browser.instance_id=<uuid>
+```
 
 ## Viewport control
 
@@ -340,12 +397,15 @@ and same-origin checks behave normally.
 3. `curl -s http://127.0.0.1:9222/json/list` shows the open Chrome tabs.
 4. Kasm opens at `http://127.0.0.1:6080/` with no login; mouse and keyboard
    work.
-5. `node scripts/mcp-call.js default get_viewport '{}'` reports the viewport;
+5. `curl -s http://127.0.0.1:6080/identity` reports the stable `instance_id`,
+   current `container_id`, and `generation`; `instance-identity.sh --recreate`
+   keeps the ID while changing the container ID/generation.
+6. `node scripts/mcp-call.js default get_viewport '{}'` reports the viewport;
    `set_viewport` changes it and Kasm re-fits.
-6. In Kasm, open the control bar and click **Fit browser to this window**;
+7. In Kasm, open the control bar and click **Fit browser to this window**;
    Chrome's frame matches the browser viewport and the canvas fills it.
-7. `docker scout cves --only-fixed kasm-chrome-for-testing:local` reports 0.
-8. `./scripts/tailscale-serve.sh status 6080` prints the tailnet URL when
+8. `docker scout cves --only-fixed kasm-chrome-for-testing:local` reports 0.
+9. `./scripts/tailscale-serve.sh status 6080` prints the tailnet URL when
    Tailscale is running.
 
 ## Troubleshooting
@@ -375,6 +435,8 @@ and same-origin checks behave normally.
 - `scripts/start.sh` — Compose wrapper that resolves/increments default ports and Tailscale.
 - `scripts/allocate-ports.sh` — writes resolved ports into `.env` on a cold start.
 - `scripts/find-free-port.sh` — scans upward from a preferred port to the first free loopback port (bash, uses `lsof`/`nc`).
+- `scripts/new-instance-id.sh` — generates the stable logical instance UUID.
+- `scripts/instance-identity.sh` — reports the stable ID/container/generation, or ensures/recreates a container.
 - `scripts/browser-instance.sh` — create/start/stop isolated per-agent instances and generate MCP configs.
 - `scripts/connect-server.sh` — attach/detach a test-server container to an instance network.
 - `scripts/mcp-call.js` — agent-facing CLI that calls Chrome DevTools MCP tools against any instance without client reconfiguration.

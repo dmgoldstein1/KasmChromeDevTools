@@ -10,10 +10,12 @@ GET  /health             -> {"ok": true}
 POST /fit {width,height} -> {"ok": true, "frame": "WxH"}
 """
 import json
+import os
 import subprocess
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 FIT = "/usr/local/bin/kasm-fit-window"
+IDENTITY = os.path.expanduser("~/.browser-identity.json")
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -34,6 +36,14 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/health":
             self._json(200, {"ok": True})
+        elif self.path == "/identity":
+            try:
+                with open(IDENTITY) as f:
+                    data = json.load(f)
+                data["status"] = "running"
+                self._json(200, data)
+            except Exception as exc:
+                self._json(503, {"ok": False, "error": str(exc)})
         else:
             self._json(404, {"ok": False, "error": "not found"})
 

@@ -26,6 +26,7 @@ Commands:
   up NAME                             Start an existing instance.
   down NAME                           Stop/remove an instance; volumes are kept.
   ports NAME                          Print CDP, Kasm, and tailnet URLs.
+  ensure NAME                         Start if missing/stopped and print identity.
   mcp-config NAME                     Print the MCP config for this instance.
   list                                List configured instances.
 
@@ -121,9 +122,13 @@ cmd_create() {
   dir="$(dirname "$env_file")"
   mkdir -p "$dir"
 
+  local instance_id
+  instance_id="$(bash "$ROOT/scripts/new-instance-id.sh")"
+
   cat > "$env_file" <<EOF
 INSTANCE_NAME=${name}
 COMPOSE_PROJECT_NAME=${name}
+BROWSER_INSTANCE_ID=${instance_id}
 HOST_CDP_PORT=${cdp_port}
 HOST_VNC_PORT=${vnc_port}
 CHROME_VERSION=${CHROME_VERSION:-158.0.8127.88}
@@ -174,6 +179,7 @@ cmd_ports() {
 
   cat <<EOF
 Instance:  ${name}
+Instance ID: ${BROWSER_INSTANCE_ID:-?}
 CDP:       http://127.0.0.1:${HOST_CDP_PORT}
 Kasm:      http://127.0.0.1:${HOST_VNC_PORT}/
 MCP config: ${INSTANCES_DIR}/${name}/mcp-config.json
@@ -199,8 +205,8 @@ cmd_list() {
     found=1
     name="$(basename "$(dirname "$env_file")")"
     load_env "$env_file"
-    printf '%-20s CDP=%-6s Kasm=%-6s\n' \
-      "$name" "${HOST_CDP_PORT:-?}" "${HOST_VNC_PORT:-?}"
+    printf '%-20s ID=%-8s CDP=%-6s Kasm=%-6s\n' \
+      "$name" "${BROWSER_INSTANCE_ID:-?}" "${HOST_CDP_PORT:-?}" "${HOST_VNC_PORT:-?}"
   done
   if [ "$found" -eq 0 ]; then
     echo "No instances configured. Run: $0 create <name>"
@@ -217,6 +223,7 @@ main() {
     up)         cmd_up "$@" ;;
     down)       cmd_down "$@" ;;
     ports)      cmd_ports "$@" ;;
+    ensure)     "$ROOT/scripts/instance-identity.sh" "$@" --ensure ;;
     mcp-config) cmd_mcp_config "$@" ;;
     list)       cmd_list "$@" ;;
     -h|--help|help) usage ;;

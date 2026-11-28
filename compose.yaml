@@ -16,6 +16,7 @@ services:
       - "host.docker.internal:host-gateway"
     environment:
       INSTANCE_NAME: ${INSTANCE_NAME:-default}
+      BROWSER_INSTANCE_ID: ${BROWSER_INSTANCE_ID:-}
       SCREEN_WIDTH: ${SCREEN_WIDTH:-2560}
       SCREEN_HEIGHT: ${SCREEN_HEIGHT:-1440}
       CHROME_SANDBOX: ${CHROME_SANDBOX:-0}
@@ -23,6 +24,9 @@ services:
       KASM_PORT: 6901
       # Temporary headroom used only by the /fit resize operation.
       KASM_RESIZE_HEADROOM: ${KASM_RESIZE_HEADROOM:-800}
+    labels:
+      devtools.browser.instance: "${INSTANCE_NAME:-default}"
+      devtools.browser.instance_id: "${BROWSER_INSTANCE_ID:-unknown}"
     volumes:
       - chrome-profile:/home/browser/profile
       - chrome-downloads:/home/browser/Downloads
