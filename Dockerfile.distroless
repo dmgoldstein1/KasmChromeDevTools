@@ -1,0 +1,105 @@
+# syntax=docker/dockerfile:1
+#
+# Distroless conversion attempt for the KasmVNC + Chrome for Testing appliance.
+#
+# Distroless principles applied (see https://github.com/GoogleContainerTools/distroless):
+#   1. Multi-stage build: compile/build in full images, copy only runtime
+#      artifacts into the final image.
+#   2. Minimal runtime base: gcr.io/distroless/python3-debian13:nonroot
+#      (glibc + libstdc++ + OpenSSL + CA certs + Python 3, no package manager,
+#      no shell). python3 variant is chosen because kasm-control.py needs a
+#      Python interpreter; the `cc` variant would not even have that.
+#   3. Non-root by default (distroless `nonroot` runs as UID 65532).
+#   4. Exec-form (vector) ENTRYPOINT -- distroless has no shell, so shell-form
+#      ENTRYPOINT/CMD and `HEALTHCHECK CMD-SHELL` cannot work.
+#   5. No apt cache / package manager in the final image.
+#
+# KNOWN LIMITATION (documented, not hidden): this image builds but is NOT
+# functionally equivalent to the Debian appliance. The workload is a full
+# Linux desktop stack -- Xvnc server driven by a Perl launcher (vncserver),
+# openbox window manager, xrandr/xwininfo/xprop/xdotool/socat/openssl/curl
+# CLI tools, a POSIX-shell entrypoint with background process supervision,
+# and shell helper scripts. NONE of those exist in distroless (by design:
+# no shell, no package manager, no X utilities), and they cannot be installed
+# without apt. A faithful port would require rewriting docker-entrypoint.sh
+# (~300 lines of shell orchestration), kasm-xrandr-fit.sh,
+# kasm-fit-window.sh, kasm-chrome-frame.sh and the Perl vncserver launcher
+# in a compiled language (Go), plus manually copying the full transitive
+# closure of X/openbox/Chrome shared libraries. That rewrite is out of scope;
+# this Dockerfile captures everything distroless principles CAN express for
+# this workload, so the security/functionality/usability tradeoff can be
+# measured rather than asserted.
+#
+# What DOES convert cleanly: /kasm-proxy (static Go binary). It is the only
+# component that already follows distroless rules (CGO_ENABLED=0, no shell,
+# no dynamic deps beyond the kernel).
+
+# ---- Stage 1: static Go proxy (distroless-native) ----
+FROM golang:1.26.11-alpine AS proxy
+WORKDIR /src
+COPY scripts/kasm-proxy.go .
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /kasm-proxy kasm-proxy.go
+
+# ---- Stage 2: Debian builder -- fetch Chrome + KasmVNC artifacts ----
+FROM debian:trixie-slim AS builder
+ARG TARGETARCH
+ARG CHROME_VERSION=158.0.8127.88
+ARG KASMVNC_VERSION=1.5.2
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ca-certificates curl unzip \
+ && rm -rf /var/lib/apt/lists/*
+RUN set -eux; \
+    case "$TARGETARCH" in \
+      amd64|"") PLATFORM=linux64 ;; \
+      arm64) PLATFORM=linux-arm64 ;; \
+      *) echo "Unsupported TARGETARCH: $TARGETARCH" >&2; exit 1 ;; \
+    esac; \
+    curl -fsSL "https://storage.googleapis.com/chrome-for-testing-public/${CHROME_VERSION}/${PLATFORM}/chrome-${PLATFORM}.zip" -o /tmp/chrome.zip; \
+    unzip -q /tmp/chrome.zip -d /opt/cft; \
+    rm -f /tmp/chrome.zip; \
+    /opt/cft/chrome-${PLATFORM}/chrome --version || true
+RUN set -eux; \
+    case "$TARGETARCH" in \
+      amd64|"") KASM_ARCH=amd64 ;; \
+      arm64) KASM_ARCH=arm64 ;; \
+      *) echo "Unsupported TARGETARCH: $TARGETARCH" >&2; exit 1 ;; \
+    esac; \
+    curl -fsSL "https://github.com/kasmtech/KasmVNC/releases/download/v${KASMVNC_VERSION}/kasmvncserver_debian_trixie_${KASMVNC_VERSION}_${KASM_ARCH}.deb" -o /tmp/kasmvnc.deb; \
+    dpkg-deb -x /tmp/kasmvnc.deb /kasm-root; \
+    rm -f /tmp/kasmvnc.deb; \
+    ls /kasm-root/usr/bin/kasmvncserver; \
+    ls /kasm-root/usr/share/kasmvnc/www/index.html
+
+# ---- Stage 3: distroless runtime ----
+FROM gcr.io/distroless/python3-debian13:nonroot
+ARG CHROME_VERSION=158.0.8127.88
+
+ENV DISPLAY=:99 \
+    CHROME_PROFILE=/home/nonroot/profile \
+    SCREEN_WIDTH=2560 \
+    SCREEN_HEIGHT=1440
+
+# Static Go proxy: the one component that is truly distroless-compatible.
+COPY --from=proxy /kasm-proxy /usr/local/bin/kasm-proxy
+# Chrome for Testing tree + KasmVNC web UI / server files, copied without apt.
+COPY --from=builder /opt/cft /opt/cft
+COPY --from=builder /kasm-root/usr/share/kasmvnc/www /usr/share/kasmvnc/www
+COPY --from=builder /kasm-root/usr/bin/kasmvncserver /usr/local/bin/kasmvncserver
+# Python control endpoint (runs under distroless python3).
+COPY scripts/kasm-control.py /usr/local/bin/kasm-control.py
+COPY scripts/kasm-viewer-size.js /usr/share/kasmvnc/www/viewer-size.js
+
+# NOTE: intentionally absent vs. the Debian image -- openbox, xrandr,
+# xwininfo, xprop, xdotool, socat, openssl CLI, curl, procps, perl (needed by
+# the vncserver launcher), dbus-x11, fonts, and all 30+ Chrome/KasmVNC shared
+# system libraries normally resolved by apt. They cannot be added to a
+# distroless base without a package manager. Likewise docker-entrypoint.sh
+# and the kasm-*-fit shell helpers cannot execute: there is no /bin/sh.
+#
+# Vector-form entrypoint is mandatory without a shell. We point it at the
+# only binary that can actually start: the Go proxy. Chrome, Xvnc and the
+# control server have no supervisor here -- process management that
+# docker-entrypoint.sh provided (X-socket wait, socat bridge, cert setup,
+# trap/cleanup) is lost with the shell.
+ENTRYPOINT ["/usr/local/bin/kasm-proxy"]
