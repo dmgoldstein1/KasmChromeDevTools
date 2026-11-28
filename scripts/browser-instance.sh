@@ -50,8 +50,7 @@ validate_port() {
 find_free_port() {
   local preferred="$1"
   local exclude="${2:-}"
-  command -v node >/dev/null 2>&1 || die "node is required to auto-allocate ports"
-  node "$ROOT/scripts/find-free-port.js" "$preferred" "$exclude"
+  bash "$ROOT/scripts/find-free-port.sh" "$preferred" "$exclude"
 }
 
 env_file_for() {
@@ -110,7 +109,7 @@ cmd_create() {
   validate_port "$vnc_preferred"
 
   # Treat the requested ports as starting points, not hard requirements. If a
-  # port is occupied, find-free-port.js increments until it finds a free one.
+  # port is occupied, find-free-port.sh increments until it finds a free one.
   local cdp_port
   local vnc_port
   cdp_port="$(find_free_port "$cdp_preferred")"

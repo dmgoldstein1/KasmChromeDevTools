@@ -19,8 +19,7 @@ restarts and stay isolated between agents.
 ## Prerequisites
 
 - Docker Engine / Docker Desktop with the Compose plugin.
-- Node.js + npm on the host (for `chrome-devtools-mcp` and the port/instance
-  helper scripts).
+- Node.js + npm on the host for `chrome-devtools-mcp`/`mcp-call.js` and the viewport helpers. Port allocation and instance management are pure bash and need `lsof` or `nc`.
 - Host loopback ports 9222 and 6080 are preferred for the default instance; if
   occupied, the scripts increment to the next free ports.
 
@@ -375,7 +374,7 @@ and same-origin checks behave normally.
 - `mcp-config.example.json` — host-side MCP client config for the default instance.
 - `scripts/start.sh` — Compose wrapper that resolves/increments default ports and Tailscale.
 - `scripts/allocate-ports.sh` — writes resolved ports into `.env` on a cold start.
-- `scripts/find-free-port.js` — scans upward from a preferred port to the first free loopback port.
+- `scripts/find-free-port.sh` — scans upward from a preferred port to the first free loopback port (bash, uses `lsof`/`nc`).
 - `scripts/browser-instance.sh` — create/start/stop isolated per-agent instances and generate MCP configs.
 - `scripts/connect-server.sh` — attach/detach a test-server container to an instance network.
 - `scripts/mcp-call.js` — agent-facing CLI that calls Chrome DevTools MCP tools against any instance without client reconfiguration.

@@ -26,7 +26,7 @@ If the task is generic web research with no need for this repo's browser, do not
 
 - Run commands from the repository root; the helper scripts assume that directory.
 - Docker Engine or Docker Desktop with the Compose plugin.
-- Node.js and npm on the host for `mcp-call.js` and automatic port allocation.
+- Node.js and npm on the host for `mcp-call.js` and the viewport helpers. Port allocation and instance management are pure bash and need `lsof` or `nc`.
 - A bash-compatible shell. The scripts work on macOS and Linux.
 
 ## Workflow
