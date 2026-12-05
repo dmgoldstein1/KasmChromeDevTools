@@ -119,7 +119,8 @@ If the task is generic web research with no need for this repo's browser, do not
 ## Viewport and display behavior
 
 - Chrome always runs headed on KasmVNC's display. The agent and the human see the same tabs and page.
-- The Kasm control bar is the collapsible menu on the left. Its **Fit browser to this window** item replaces the standard Displays entry and resizes Chrome's frame to the human's browser viewport. The menu closes afterwards.
+- The Kasm control bar is the collapsible menu on the left. A pinned **Collapse** option at the top stays always visible when the menu is open (even with subpanels such as Clipboard or Settings open, or when scrolled), and subpanels open clear of the menu and handle tab.
+- Its **Fit browser to this window** item replaces the standard Displays entry and resizes Chrome's frame to the human's browser viewport. The menu closes afterwards.
 - The control bar tab defaults to the vertical center of the menu and is draggable up/down. Only its triangle rotates on open/close.
 - There are no edge/corner resize handles and no Alt+Right resize; the menu item is the only graphical resize. Edge resize was intentionally removed because the borderless window produced a confusing bottom-side cursor.
 - The framebuffer is exactly Chrome's frame at rest. KasmVNC uses a fixed mode list, so `scripts/kasm-xrandr-fit.sh` creates a modeline on demand and switches with `xrandr -s WxH`.
