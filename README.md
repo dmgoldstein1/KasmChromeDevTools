@@ -64,10 +64,13 @@ Tailscale forwarder is enough.
 
 Open `http://127.0.0.1:<HOST_VNC_PORT>/`.
 
-- The collapsible Kasm control bar is on the left. Its **Fit browser to this
-  window** item replaces Kasm's standard **Displays** entry and resizes Chrome's
-  window frame to the current browser viewport, then shrink-wraps the X
-  framebuffer. The menu closes after the resize.
+- The collapsible Kasm control bar is on the left. A pinned **Collapse** option
+  at the top of the menu stays visible and clickable even when subpanels (such
+  as **Clipboard** or **Settings**) are open or the menu list is scrolled, and
+  subpanels open clear of the menu and handle tab.
+- Its **Fit browser to this window** item replaces Kasm's standard **Displays**
+  entry and resizes Chrome's window frame to the current browser viewport, then
+  shrink-wraps the X framebuffer. The menu closes after the resize.
 - The control bar's tab defaults to the vertical center of the menu; drag it up
   or down to reposition it.
 - The tab's triangle is the only animated part. The tab itself stays upright,
@@ -402,8 +405,10 @@ and same-origin checks behave normally.
    keeps the ID while changing the container ID/generation.
 6. `node scripts/mcp-call.js default get_viewport '{}'` reports the viewport;
    `set_viewport` changes it and Kasm re-fits.
-7. In Kasm, open the control bar and click **Fit browser to this window**;
-   Chrome's frame matches the browser viewport and the canvas fills it.
+7. In Kasm, open the control bar, verify **Collapse** stays visible and
+   closes the menu when subpanels (such as **Clipboard**) are open, and click
+   **Fit browser to this window**; Chrome's frame matches the browser viewport
+   and the canvas fills it.
 8. `docker scout cves --only-fixed kasm-chrome-for-testing:local` reports 0.
 9. `./scripts/tailscale-serve.sh status 6080` prints the tailnet URL when
    Tailscale is running.
