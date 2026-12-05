@@ -168,6 +168,10 @@
     document.head.appendChild(style);
   }
 
+  function viewerSizeText() {
+    return `${innerWidth}x${innerHeight}`;
+  }
+
   function mountBadge() {
     if (document.getElementById(BADGE_ID)) return;
     const el = document.createElement('div');
@@ -181,17 +185,16 @@
       opacity: '0', transition: 'opacity .3s',
     });
     let timer;
-    const text = () => `${innerWidth}x${innerHeight}`;
     const hide = () => { el.style.opacity = '0'; };
     const show = () => {
-      el.textContent = `viewer ${text()}`;
+      el.textContent = `viewer ${viewerSizeText()}`;
       el.style.opacity = '1';
       clearTimeout(timer);
       timer = setTimeout(hide, 6000);
     };
     el.addEventListener('click', async () => {
-      try { await navigator.clipboard.writeText(text()); } catch { /* blocked */ }
-      el.textContent = `copied ${text()}`;
+      try { await navigator.clipboard.writeText(viewerSizeText()); } catch { /* blocked */ }
+      el.textContent = `copied ${viewerSizeText()}`;
       clearTimeout(timer);
       timer = setTimeout(hide, 1500);
     });
@@ -313,7 +316,7 @@
     }
   }
 
-  async function fit(div, btn, labelNode) {
+  async function fit(btn, labelNode) {
     if (btn.dataset.busy === '1') return;
     btn.dataset.busy = '1';
     const original = labelNode.textContent;
@@ -329,7 +332,7 @@
       labelNode.textContent = 'Resized';
       setTimeout(() => { labelNode.textContent = original; btn.dataset.busy = '0'; }, 1200);
       closeControlBar();
-    } catch (error) {
+    } catch {
       labelNode.textContent = 'Resize failed';
       setTimeout(() => { labelNode.textContent = original; btn.dataset.busy = '0'; }, 2000);
     }
@@ -356,7 +359,7 @@
     div.addEventListener('click', (event) => {
       event.preventDefault();
       event.stopImmediatePropagation();
-      fit(div, displays, labelNode);
+      fit(displays, labelNode);
     }, true);
   }
 

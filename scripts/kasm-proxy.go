@@ -13,6 +13,7 @@ import (
 	"net/http/httputil"
 	"net/url"
 	"strings"
+	"time"
 )
 
 func main() {
@@ -46,6 +47,12 @@ func main() {
 		kasm.ServeHTTP(w, r)
 	})
 
+	server := &http.Server{
+		Addr:              "0.0.0.0:6900",
+		Handler:           handler,
+		ReadHeaderTimeout: 10 * time.Second,
+	}
+
 	log.Println("kasm-proxy listening on 0.0.0.0:6900")
-	log.Fatal(http.ListenAndServe("0.0.0.0:6900", handler))
+	log.Fatal(server.ListenAndServe())
 }

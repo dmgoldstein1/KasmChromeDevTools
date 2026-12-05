@@ -19,6 +19,8 @@ if [ -z "$ext" ]; then
   exit 0
 fi
 
-set -- $ext
+IFS=' ' read -r left right top bottom <<EOF
+$ext
+EOF
 w="${geo%%x*}"; h="${geo##*x}"
-printf '%sx%s\n' "$((w + $1 + $2))" "$((h + $3 + $4))"
+printf '%sx%s\n' "$((w + left + right))" "$((h + top + bottom))"

@@ -8,6 +8,8 @@ RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /kasm-proxy kasm-proxy.
 
 FROM debian:trixie-slim
 
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
+
 ARG TARGETARCH
 ARG CHROME_VERSION=158.0.8127.88
 ARG KASMVNC_VERSION=1.5.2
@@ -18,8 +20,15 @@ ENV DEBIAN_FRONTEND=noninteractive \
     SCREEN_WIDTH=2560 \
     SCREEN_HEIGHT=1440
 
+# Bump (or pass --build-arg APT_UPGRADE_EPOCH=YYYY-MM-DD) to pull fresh
+# Debian security updates even when the base image digest is unchanged.
+ARG APT_UPGRADE_EPOCH=2026-12-04
+
 # KasmVNC + Chrome runtime. KasmVNC is the X server, so no Xvfb/x11vnc/websockify.
-RUN apt-get update \
+# Debian runtime packages are intentionally unpinned so trixie-security patches
+# are picked up automatically without breaking builds when Debian supersedes old revisions.
+# hadolint ignore=DL3008
+RUN : "${APT_UPGRADE_EPOCH}" && apt-get update \
  && apt-get install -y --no-install-recommends \
       ca-certificates \
       curl \
@@ -77,6 +86,7 @@ RUN set -eux; \
     curl -fsSL "https://github.com/kasmtech/KasmVNC/releases/download/v${KASMVNC_VERSION}/kasmvncserver_debian_trixie_${KASMVNC_VERSION}_${KASM_ARCH}.deb" -o /tmp/kasmvnc.deb; \
     apt-get update; \
     apt-get install -y --no-install-recommends /tmp/kasmvnc.deb; \
+    apt-get upgrade -y; \
     rm -f /tmp/kasmvnc.deb; \
     rm -rf /var/lib/apt/lists/*; \
     test -x /usr/bin/kasmvncserver; \
@@ -99,7 +109,7 @@ RUN set -eux; \
       test "$(grep -o 'initSetting("resize","remote")' "$www_js" | wc -l)" = 1; \
       sed -i 's/initSetting("resize","remote")/initSetting("resize","scale")/' "$www_js"; \
       test "$(grep -o 'initSetting("resize","scale")' "$www_js" | wc -l)" = 1; \
-      test "$(grep -o 'initSetting("resize","remote")' "$www_js" | wc -l)" = 0; \
+      ! grep -q 'initSetting("resize","remote")' "$www_js"; \
     done; \
     test "$count" = 1
 

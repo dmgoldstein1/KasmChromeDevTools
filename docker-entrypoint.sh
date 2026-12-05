@@ -50,8 +50,8 @@ fi
 container_id="$(cat /etc/hostname 2>/dev/null || printf 'unknown')"
 started_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 chrome_version="$(chrome --version 2>/dev/null || printf 'unknown')"
-safe_name="$(printf '%s' "$INSTANCE_NAME" | tr -d '"\\')"
-safe_chrome="$(printf '%s' "$chrome_version" | tr -d '"\\')"
+safe_name="$(printf '%s' "$INSTANCE_NAME" | tr -d '\\"')"
+safe_chrome="$(printf '%s' "$chrome_version" | tr -d '\\"')"
 identity_json="$(printf '%s\n' \
   '{' \
   "  \"instance_name\": \"$safe_name\"," \
@@ -293,6 +293,8 @@ case "$CHROME_SANDBOX" in
     ;;
 esac
 
+# Intentionally word-split EXTRA_CHROME_ARGS as space-separated CLI flags.
+# shellcheck disable=SC2086
 chrome \
   "$@" \
   --user-data-dir="$CHROME_PROFILE" \
@@ -314,7 +316,9 @@ cleanup() {
   trap - TERM INT EXIT
   pids="$(jobs -p)"
   if [ -n "$pids" ]; then
-    kill $pids 2>/dev/null || true
+    printf '%s\n' "$pids" | while IFS= read -r pid; do
+      [ -n "$pid" ] && kill "$pid" 2>/dev/null || true
+    done
   fi
   vncserver -kill "$DISPLAY" 2>/dev/null || true
 }

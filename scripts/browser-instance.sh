@@ -11,7 +11,7 @@ INSTANCES_DIR="$ROOT/instances"
 # Read custom defaults from the root .env when present. Do not export them:
 # Compose must see the generated instance .env values, not the root defaults.
 if [ -f "$ROOT/.env" ]; then
-  # shellcheck disable=SC1090
+  # shellcheck disable=SC1090,SC1091
   . "$ROOT/.env"
 fi
 

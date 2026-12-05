@@ -1,0 +1,4 @@
+exclude_paths:
+  - "dock-scour/**"
+  - "instances/**"
+  - "Dockerfile.distroless"
