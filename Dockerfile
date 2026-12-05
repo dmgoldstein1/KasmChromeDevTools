@@ -18,8 +18,12 @@ ENV DEBIAN_FRONTEND=noninteractive \
     SCREEN_WIDTH=2560 \
     SCREEN_HEIGHT=1440
 
+# Bump (or pass --build-arg APT_UPGRADE_EPOCH=YYYY-MM-DD) to pull fresh
+# Debian security updates even when the base image digest is unchanged.
+ARG APT_UPGRADE_EPOCH=2026-12-04
+
 # KasmVNC + Chrome runtime. KasmVNC is the X server, so no Xvfb/x11vnc/websockify.
-RUN apt-get update \
+RUN : "${APT_UPGRADE_EPOCH}" && apt-get update \
  && apt-get install -y --no-install-recommends \
       ca-certificates \
       curl \
@@ -77,6 +81,7 @@ RUN set -eux; \
     curl -fsSL "https://github.com/kasmtech/KasmVNC/releases/download/v${KASMVNC_VERSION}/kasmvncserver_debian_trixie_${KASMVNC_VERSION}_${KASM_ARCH}.deb" -o /tmp/kasmvnc.deb; \
     apt-get update; \
     apt-get install -y --no-install-recommends /tmp/kasmvnc.deb; \
+    apt-get upgrade -y; \
     rm -f /tmp/kasmvnc.deb; \
     rm -rf /var/lib/apt/lists/*; \
     test -x /usr/bin/kasmvncserver; \

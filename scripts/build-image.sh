@@ -7,6 +7,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 IMAGE="kasm-chrome-for-testing:local"
+APT_UPGRADE_EPOCH="${APT_UPGRADE_EPOCH:-$(date -u +%Y-%m-%d)}"
 
 if [ "$#" -gt 1 ]; then
   echo "Usage: build-image.sh [linux/amd64|linux/arm64]" >&2
@@ -14,9 +15,9 @@ if [ "$#" -gt 1 ]; then
 fi
 
 if [ "$#" -eq 1 ]; then
-  docker build --platform "$1" -t "$IMAGE" "$ROOT"
+  docker build --pull --build-arg "APT_UPGRADE_EPOCH=${APT_UPGRADE_EPOCH}" --platform "$1" -t "$IMAGE" "$ROOT"
 else
-  docker build -t "$IMAGE" "$ROOT"
+  docker build --pull --build-arg "APT_UPGRADE_EPOCH=${APT_UPGRADE_EPOCH}" -t "$IMAGE" "$ROOT"
 fi
 
 echo "Built ${IMAGE}"
