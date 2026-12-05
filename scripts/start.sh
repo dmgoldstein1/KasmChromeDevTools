@@ -56,4 +56,6 @@ case "$command" in
     ;;
 esac
 
+export APT_UPGRADE_EPOCH="${APT_UPGRADE_EPOCH:-$(date -u +%Y-%m-%d)}"
+
 docker compose "$@"

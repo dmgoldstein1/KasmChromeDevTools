@@ -6,6 +6,30 @@
 // viewport and the Kasm view showing the same thing.
 
 const REQUEST_TIMEOUT_MS = 10000;
+const PAGE_METRICS_EXPR = [
+  'JSON.stringify({',
+  '  width: innerWidth,',
+  '  height: innerHeight,',
+  '  outerWidth: outerWidth,',
+  '  outerHeight: outerHeight,',
+  '  dpr: devicePixelRatio,',
+  '  screenWidth: screen.width,',
+  '  screenHeight: screen.height',
+  '})',
+].join('\n');
+
+function parseCdpBaseUrl(cdpUrl) {
+  let parsed;
+  try {
+    parsed = new URL(cdpUrl);
+  } catch {
+    throw new Error(`invalid CDP_URL: ${cdpUrl}`);
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    throw new Error(`CDP_URL must use http: or https: (got ${parsed.protocol})`);
+  }
+  return parsed;
+}
 
 function assertNodeVersion() {
   if (typeof WebSocket === 'undefined' || typeof fetch === 'undefined') {
@@ -23,9 +47,10 @@ function checkResponse(response, method) {
 async function connect(cdpUrl) {
   assertNodeVersion();
 
+  const baseUrl = parseCdpBaseUrl(cdpUrl);
   let version;
   try {
-    const response = await fetch(`${cdpUrl}/json/version`);
+    const response = await fetch(new URL('/json/version', baseUrl));
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     version = await response.json();
   } catch (error) {
@@ -125,15 +150,7 @@ async function getViewport(cdpUrl) {
   const connection = await connect(cdpUrl);
   try {
     const { targetId, sessionId } = await attachToFirstPage(connection);
-    const page = await evaluateJson(connection, sessionId, `JSON.stringify({
-      width: innerWidth,
-      height: innerHeight,
-      outerWidth: outerWidth,
-      outerHeight: outerHeight,
-      dpr: devicePixelRatio,
-      screenWidth: screen.width,
-      screenHeight: screen.height
-    })`);
+    const page = await evaluateJson(connection, sessionId, PAGE_METRICS_EXPR);
     const { bounds } = await browserWindow(connection, targetId);
     return {
       width: page.width,
@@ -158,15 +175,7 @@ async function setViewport(cdpUrl, width, height) {
   const connection = await connect(cdpUrl);
   try {
     const { targetId, sessionId } = await attachToFirstPage(connection);
-    let page = await evaluateJson(connection, sessionId, `JSON.stringify({
-      width: innerWidth,
-      height: innerHeight,
-      outerWidth: outerWidth,
-      outerHeight: outerHeight,
-      dpr: devicePixelRatio,
-      screenWidth: screen.width,
-      screenHeight: screen.height
-    })`);
+    let page = await evaluateJson(connection, sessionId, PAGE_METRICS_EXPR);
 
     // The window is larger than the page viewport because of Chrome's toolbar,
     // window decorations, and any visible scrollbars. Add those offsets back
@@ -195,8 +204,7 @@ async function setViewport(cdpUrl, width, height) {
     // Chrome applies window bounds asynchronously; wait for the page to settle.
     for (let attempt = 0; attempt < 20; attempt += 1) {
       await sleep(100);
-      page = await evaluateJson(connection, sessionId,
-        'JSON.stringify({width: innerWidth, height: innerHeight, outerWidth: outerWidth, outerHeight: outerHeight, dpr: devicePixelRatio, screenWidth: screen.width, screenHeight: screen.height})');
+      page = await evaluateJson(connection, sessionId, PAGE_METRICS_EXPR);
       if (page.width === width && page.height === height) break;
     }
     if (page.width !== width || page.height !== height) {

@@ -5,6 +5,7 @@ services:
       args:
         CHROME_VERSION: ${CHROME_VERSION:-158.0.8127.88}
         KASMVNC_VERSION: ${KASMVNC_VERSION:-1.5.2}
+        APT_UPGRADE_EPOCH: ${APT_UPGRADE_EPOCH:-2026-12-04}
     image: kasm-chrome-for-testing:local
     shm_size: 1gb
     ports:

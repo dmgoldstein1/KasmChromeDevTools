@@ -8,6 +8,8 @@ RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /kasm-proxy kasm-proxy.
 
 FROM debian:trixie-slim
 
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
+
 ARG TARGETARCH
 ARG CHROME_VERSION=158.0.8127.88
 ARG KASMVNC_VERSION=1.5.2
@@ -23,6 +25,9 @@ ENV DEBIAN_FRONTEND=noninteractive \
 ARG APT_UPGRADE_EPOCH=2026-12-04
 
 # KasmVNC + Chrome runtime. KasmVNC is the X server, so no Xvfb/x11vnc/websockify.
+# Debian runtime packages are intentionally unpinned so trixie-security patches
+# are picked up automatically without breaking builds when Debian supersedes old revisions.
+# hadolint ignore=DL3008
 RUN : "${APT_UPGRADE_EPOCH}" && apt-get update \
  && apt-get install -y --no-install-recommends \
       ca-certificates \
@@ -104,7 +109,7 @@ RUN set -eux; \
       test "$(grep -o 'initSetting("resize","remote")' "$www_js" | wc -l)" = 1; \
       sed -i 's/initSetting("resize","remote")/initSetting("resize","scale")/' "$www_js"; \
       test "$(grep -o 'initSetting("resize","scale")' "$www_js" | wc -l)" = 1; \
-      test "$(grep -o 'initSetting("resize","remote")' "$www_js" | wc -l)" = 0; \
+      ! grep -q 'initSetting("resize","remote")' "$www_js"; \
     done; \
     test "$count" = 1
 

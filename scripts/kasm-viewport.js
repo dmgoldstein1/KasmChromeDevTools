@@ -19,10 +19,10 @@
 const { spawnSync } = require('child_process');
 const path = require('path');
 
-const root = path.resolve(__dirname, '..', '..');
-const cdp = require(path.join(root, 'scripts', 'cdp-viewport.js'));
+const root = path.resolve(__dirname, '..');
+const cdp = require('./cdp-viewport.js');
 
-const kasmDir = __dirname;
+const kasmDir = root;
 const cdpUrl = process.env.CDP_URL || 'http://127.0.0.1:9225';
 // The framebuffer is always exactly the Chrome frame (no edge-drag margin).
 const growMargin = 0;

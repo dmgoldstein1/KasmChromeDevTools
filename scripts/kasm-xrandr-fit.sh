@@ -15,13 +15,13 @@ if [ "$w" -lt 32 ] || [ "$h" -lt 32 ]; then
   echo "error: geometry '$geo' below X minimum 32x32" >&2; exit 1
 fi
 
-xrandr_() { DISPLAY="$DISPLAY" xrandr "$@" 2>/dev/null; }
+xrandr_query() { DISPLAY="$DISPLAY" xrandr 2>/dev/null; }
 # Parse the "current W x H" line, not the *-marked mode line: custom modes show
 # their name there (e.g. kasm_500x1282_60), not the resolution.
-current="$(xrandr_ | grep -o 'current [0-9][0-9]* x [0-9][0-9]*' | grep -o '[0-9][0-9]* x [0-9][0-9]*' | tr -d ' ')"
+current="$(xrandr_query | grep -o 'current [0-9][0-9]* x [0-9][0-9]*' | grep -o '[0-9][0-9]* x [0-9][0-9]*' | tr -d ' ')"
 if [ "$current" = "${w}x${h}" ]; then exit 0; fi
 
-output="$(xrandr_ | awk '/ connected/{print $1; exit}')"
+output="$(xrandr_query | awk '/ connected/{print $1; exit}')"
 if [ -z "$output" ]; then echo "error: no connected output" >&2; exit 1; fi
 
 # Custom size: create the mode (ignoring already-exists from a previous run
@@ -29,7 +29,7 @@ if [ -z "$output" ]; then echo "error: no connected output" >&2; exit 1; fi
 # `xrandr -s WxH`, which viewers survive; the explicit
 # `--output VNC-0 --mode NAME` path was observed to drop connected viewers.
 mode="kasm_${w}x${h}_60"
-if ! xrandr_ | grep -q "^ *${w}x${h} "; then
+if ! xrandr_query | grep -q "^ *${w}x${h} "; then
   clock="$(awk -v w="$w" -v h="$h" 'BEGIN { printf "%.2f", w*h*60*1.35/1000000 }')"
   DISPLAY="$DISPLAY" xrandr --newmode "$mode" "$clock" \
     "$w" "$((w+40))" "$((w+90))" "$((w+160))" \

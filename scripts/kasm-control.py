@@ -42,7 +42,7 @@ class Handler(BaseHTTPRequestHandler):
                     data = json.load(f)
                 data["status"] = "running"
                 self._json(200, data)
-            except Exception as exc:
+            except (OSError, ValueError) as exc:
                 self._json(503, {"ok": False, "error": str(exc)})
         else:
             self._json(404, {"ok": False, "error": "not found"})
@@ -58,7 +58,7 @@ class Handler(BaseHTTPRequestHandler):
             data = json.loads(self.rfile.read(length))
             w = int(data["width"])
             h = int(data["height"])
-        except Exception:
+        except (ValueError, KeyError, TypeError):
             self._json(400, {"ok": False, "error": "expected JSON {width,height}"})
             return
         if not (500 <= w <= 8192 and 400 <= h <= 8192):
@@ -67,9 +67,9 @@ class Handler(BaseHTTPRequestHandler):
         try:
             proc = subprocess.run(
                 [FIT, f"{w}x{h}"],
-                capture_output=True, text=True, timeout=30,
+                capture_output=True, text=True, timeout=30, check=False,
             )
-        except Exception as exc:
+        except (OSError, subprocess.SubprocessError) as exc:
             self._json(500, {"ok": False, "error": str(exc)})
             return
         if proc.returncode != 0:
@@ -77,8 +77,8 @@ class Handler(BaseHTTPRequestHandler):
             return
         self._json(200, {"ok": True, "frame": proc.stdout.strip().splitlines()[-1]})
 
-    def log_message(self, fmt, *args):
-        print("kasm-fit: " + (fmt % args), flush=True)
+    def log_message(self, format, *args):  # pylint: disable=redefined-builtin
+        print("kasm-fit: " + (format % args), flush=True)
 
 
 if __name__ == "__main__":

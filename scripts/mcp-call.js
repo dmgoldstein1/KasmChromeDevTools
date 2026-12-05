@@ -11,6 +11,8 @@ const path = require('path');
 const { spawn } = require('child_process');
 
 const root = path.resolve(__dirname, '..');
+const instancesDir = path.join(root, 'instances');
+const INSTANCE_NAME_RE = /^[a-z0-9][a-z0-9_-]*$/;
 const [target = 'default', tool, rawArgs = '{}'] = process.argv.slice(2);
 
 function usage() {
@@ -23,7 +25,7 @@ if (!tool) usage();
 function readEnv(file) {
   const values = {};
   for (const line of fs.readFileSync(file, 'utf8').split('\n')) {
-    const match = line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)=(.*)\s*$/);
+    const match = line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)=(.*)$/);
     if (!match) continue;
     let value = match[2].trim();
     if ((value.startsWith('"') && value.endsWith('"')) ||
@@ -35,9 +37,23 @@ function readEnv(file) {
   return values;
 }
 
-const envFile = target === 'default' || target === '.'
-  ? path.join(root, '.env')
-  : path.join(root, 'instances', target, '.env');
+function resolveEnvFile(instanceName) {
+  if (instanceName === 'default' || instanceName === '.') {
+    return path.join(root, '.env');
+  }
+  if (!INSTANCE_NAME_RE.test(instanceName)) {
+    console.error(`error: invalid instance name '${instanceName}'`);
+    process.exit(1);
+  }
+  const resolved = path.resolve(instancesDir, instanceName, '.env');
+  if (!resolved.startsWith(instancesDir + path.sep)) {
+    console.error(`error: invalid instance name '${instanceName}'`);
+    process.exit(1);
+  }
+  return resolved;
+}
+
+const envFile = resolveEnvFile(target);
 
 if (!fs.existsSync(envFile)) {
   console.error(
