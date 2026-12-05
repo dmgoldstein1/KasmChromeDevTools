@@ -1,7 +1,8 @@
 {
   "root": true,
+  "ignorePatterns": ["dock-scour/**", "instances/**"],
   "env": {
-    "es2022": true,
+    "es2024": true,
     "node": true
   },
   "globals": {
@@ -9,7 +10,7 @@
     "WebSocket": "readonly"
   },
   "parserOptions": {
-    "ecmaVersion": 2022,
+    "ecmaVersion": 2024,
     "sourceType": "script"
   },
   "extends": [
@@ -26,8 +27,14 @@
       "files": ["scripts/kasm-viewer-size.js"],
       "env": {
         "browser": true,
-        "es2022": true,
+        "es2024": true,
         "node": false
+      }
+    },
+    {
+      "files": ["*.mjs", "**/*.mjs"],
+      "parserOptions": {
+        "sourceType": "module"
       }
     }
   ]
