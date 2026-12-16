@@ -1,4 +1,6 @@
-# Headed Chrome for Testing + KasmVNC for Chrome DevTools MCP
+# Kasm-Browser-For-Agents
+
+Headed Chrome for Testing + KasmVNC for Chrome DevTools MCP.
 
 Each Docker container runs a **headed Chrome for Testing** browser on KasmVNC,
 exposes its DevTools Protocol (CDP) endpoint on the host, and serves a
