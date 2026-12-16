@@ -7,7 +7,7 @@ description: Create, start, drive, inspect, and clean up headed Chrome for Testi
 
 This is the portable, agent-agnostic copy of this skill. Tool-specific copies live in `.opencode/skill/browser-instance/SKILL.md` and `.claude/skills/browser-instance/SKILL.md`.
 
-This repository provides a headed Chrome for Testing browser with **KasmVNC** as the display and no-auth web client. Use the helper scripts so the human can keep watching the same browser while an agent drives it through Chrome DevTools MCP. The scripts avoid client-side MCP config edits and MCP client restarts.
+Kasm-Browser-For-Agents provides a headed Chrome for Testing browser with **KasmVNC** as the display and no-auth web client. Use the helper scripts so the human can keep watching the same browser while an agent drives it through Chrome DevTools MCP. The scripts avoid client-side MCP config edits and MCP client restarts.
 
 ## When to use it
 

@@ -1,6 +1,6 @@
 # Agent instructions
 
-This repo provides a headed Chrome for Testing browser with a no-auth **Kasm**
+Kasm-Browser-For-Agents provides a headed Chrome for Testing browser with a no-auth **Kasm**
 web client that can be created and driven entirely from an agent prompt.
 
 - Start the default browser with `./scripts/start.sh up -d`, or an isolated one with `./scripts/browser-instance.sh create <name>`. Occupied ports are incremented automatically.
